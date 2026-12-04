@@ -147,7 +147,7 @@ class TestWeightReviewRemoved:
 class TestReviewPreview:
     def test_returns_estimate(self, mocker):
         mocker.patch("review.reduce.reduce", return_value={"config_versions": ["v1"]})
-        mocker.patch("review.reduce.estimate_cost", return_value={"tokens": 100, "eur": 0.001, "model": "gemini-2.5-pro"})
+        mocker.patch("review.reduce.estimate_cost", return_value={"tokens": 100, "eur": 0.001, "model": "gemini-3.8-flash"})
 
         resp = _admin_client().post("/api/admin/review/preview", json={"days": 7})
 
@@ -173,7 +173,7 @@ class TestReviewPreview:
 class TestReviewRun:
     def test_writes_three_files_and_returns_report(self, mocker, tmp_path):
         mocker.patch("review.reviewer.load_prompt", return_value=(
-            {"model": "gemini-2.5-pro"}, "Review {days} days: {digest_json}"
+            {"model": "gemini-3.8-flash"}, "Review {days} days: {digest_json}"
         ))
         mocker.patch("review.reviewer._call_gemini", return_value=(
             {"report_md": "# Report", "changes": [], "copy_paste_prompts": []}, {}

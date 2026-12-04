@@ -1,8 +1,8 @@
 ---
-model: gemini-2.5-flash
+model: gemini-3.8-flash
 temperature: 0.2
 max_output_tokens: 8192
-thinking_budget: 1024
+thinking_level: low
 response_mime_type: application/json
 ---
 You are summarizing a full day of hourly City Pulse reports for Frankfurt. Compress 24 hours of situational data into a single concise daily summary that will be used as historical context for future hourly pulses.

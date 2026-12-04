@@ -35,7 +35,7 @@ def _pulse_record(hour: str, version: str, status: str = "minor", weight: float 
             },
         },
         "layer_2_llm": {
-            "model": "gemini-2.5-flash",
+            "model": "gemini-3.8-flash",
             "prompt": prompt,
             "response": {
                 "title": "Title", "summary": "Summary", "recommendation": "Rec",
@@ -83,7 +83,7 @@ class TestReduceShape:
         recs = [
             _pulse_record("2026-07-01T10:00:00Z", "v1"),
             {"generated_at": "2026-07-01T10:40:05Z", "service": "gemini_extraction",
-             "extraction_type": "polizei", "usage": {}, "model": "gemini-2.5-flash"},
+             "extraction_type": "polizei", "usage": {}, "model": "gemini-3.8-flash"},
             {"generated_at": "2026-07-01T21:00:04Z", "service": "gemini_daily",
              "usage": {}, "date_summarized": "2026-07-01", "pulse_count": 14},
         ]
@@ -343,8 +343,8 @@ class TestVersionMetrics:
             )
 
         digest = reduce(days=3, now=now, config=config)
-        # 1M input tokens * $0.15/M * 0.92 USD->EUR default = ~€0.138, / 1 pulse.
-        assert digest["version_metrics"]["v1"]["cost_per_pulse_eur"] == pytest.approx(0.138, abs=1e-4)
+        # 1M input tokens * $1.50/M (Gemini 3.8 Flash) * 0.92 USD->EUR = €1.38, / 1 pulse.
+        assert digest["version_metrics"]["v1"]["cost_per_pulse_eur"] == pytest.approx(1.38, abs=1e-4)
 
     def test_coverage_present_for_each_version(self, debug_dirs, config):
         now = datetime(2026, 7, 3, 12, tzinfo=timezone.utc)

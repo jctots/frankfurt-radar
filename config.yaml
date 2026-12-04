@@ -1,10 +1,13 @@
 cost:
   monthly_budget: 5.00          # EUR — /cost alert thresholds at 50%, 80%, 100%
   usd_to_eur: 0.92
-  gemini:
-    input_per_million: 0.15     # USD per 1M input tokens (Gemini 2.5 Flash)
-    output_per_million: 0.60    # USD per 1M output tokens
-    thinking_per_million: 3.50  # USD per 1M thinking tokens
+  gemini:                       # USD per 1M tokens, per model; thinking is billed at the output rate
+    gemini-3.8-flash:           # list price from 2027-01-01 (introductory $0.75/$3.75 until 2026-12-31)
+      input_per_million: 1.50
+      output_per_million: 7.50
+    gemini-3.5-flash-lite:
+      input_per_million: 0.30
+      output_per_million: 2.50
   google_translate:
     chars_per_million: 20.00    # USD per 1M characters
 
@@ -25,6 +28,11 @@ transport:
 
 pulse:
   enabled: false           # opt-in; set true in production config
+  model_tier: quality      # quality | economy — model for City Pulse + the daily summary.
+                           #   quality: gemini-3.8-flash, thinking low (~€10–20/month)
+                           #   economy: gemini-3.5-flash-lite, thinking low (~€4–5/month)
+                           # Takes effect on the next run; no restart. Override a tier's
+                           # model or thinking_level under model_tiers: (see llm_models.py).
   max_prompt_alerts: 60    # keep this many alerts individually detailed in the pulse prompt,
                            # ranked by severity weight (pulse_categories._compute_weight);
                            # the rest are folded into a capped_summary line

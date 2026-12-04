@@ -25,7 +25,7 @@ class TestLoadPrompt:
         prompt_file = tmp_path / "prompts" / "test.md"
         prompt_file.parent.mkdir()
         prompt_file.write_text(
-            "---\nmodel: gemini-2.5-flash\ntemperature: 0.3\n---\nHello {name}"
+            "---\nmodel: gemini-3.8-flash\ntemperature: 0.3\n---\nHello {name}"
         )
         mocker.patch("pulse.Path.__truediv__", return_value=tmp_path)
         mocker.patch("pulse.os.getenv", return_value=str(tmp_path))
@@ -35,7 +35,7 @@ class TestLoadPrompt:
         import yaml
         config = yaml.safe_load(parts[1])
         template = parts[2].strip()
-        assert config["model"] == "gemini-2.5-flash"
+        assert config["model"] == "gemini-3.8-flash"
         assert "{name}" in template
 
 
@@ -55,6 +55,8 @@ class TestBuildAlertData:
         alerts_json, stale_summary, capped_summary = _build_alert_data(alerts)
         parsed = json.loads(alerts_json)
         assert len(parsed) == 1
+        # Compact JSON: indentation would cost input tokens on every pulse call.
+        assert "\n" not in alerts_json and ", " not in alerts_json.replace('", "', "")
         assert parsed[0]["source"] == "rmv"
         assert "2 autobahn" in stale_summary
         assert capped_summary == "None"
@@ -128,7 +130,7 @@ class TestCallGemini:
         mocker.patch("pulse.os.getenv", return_value="fake-key")
         reset_pulse_health()
 
-        result, usage = _call_gemini({"model": "gemini-2.5-flash"}, "test prompt")
+        result, usage = _call_gemini({"model": "gemini-3.8-flash"}, "test prompt")
         assert result == result_json
 
     def test_no_api_key(self, mocker):
@@ -136,12 +138,26 @@ class TestCallGemini:
         result, usage = _call_gemini({}, "test")
         assert result == {}
 
+    def test_thinking_level_sent_as_thinking_config(self, mocker):
+        resp = MagicMock()
+        resp.status_code = 200
+        resp.json.return_value = {"candidates": [{"content": {"parts": [{"text": "{}"}]}}]}
+        resp.raise_for_status.return_value = None
+        post = mocker.patch("pulse.requests.post", return_value=resp)
+        mocker.patch("pulse.os.getenv", return_value="fake-key")
+        reset_pulse_health()
+
+        _call_gemini({"model": "gemini-3.8-flash", "thinking_level": "low"}, "test")
+        body = post.call_args.kwargs["json"]
+        assert body["generationConfig"]["thinkingConfig"] == {"thinkingLevel": "low"}
+        assert "gemini-3.8-flash:generateContent" in post.call_args.args[0]
+
     def test_network_error(self, mocker):
         mocker.patch("pulse.requests.post", side_effect=requests.RequestException("fail"))
         mocker.patch("pulse.os.getenv", return_value="fake-key")
         reset_pulse_health()
 
-        result, usage = _call_gemini({"model": "gemini-2.5-flash"}, "test")
+        result, usage = _call_gemini({"model": "gemini-3.8-flash"}, "test")
         assert result == {}
         assert pulse_ok() is False
 
@@ -156,7 +172,7 @@ class TestCallGemini:
         mocker.patch("pulse.os.getenv", return_value="fake-key")
         reset_pulse_health()
 
-        result, usage = _call_gemini({"model": "gemini-2.5-flash"}, "test")
+        result, usage = _call_gemini({"model": "gemini-3.8-flash"}, "test")
         assert result == {}
         assert pulse_ok() is False
 
@@ -169,7 +185,7 @@ class TestCallGemini:
         mocker.patch("pulse.os.getenv", return_value="fake-key")
         reset_pulse_health()
 
-        result, usage = _call_gemini({"model": "gemini-2.5-flash"}, "test")
+        result, usage = _call_gemini({"model": "gemini-3.8-flash"}, "test")
         assert result == {}
         assert pulse_ok() is False
 
@@ -216,7 +232,7 @@ class TestGeneratePulse:
         mocker.patch("pulse.db.store_category_snapshots")
         mocker.patch("pulse.db.get_category_snapshots", return_value=[])
         mocker.patch("pulse.load_prompt", return_value=(
-            {"model": "gemini-2.5-flash", "temperature": 0.3},
+            {"model": "gemini-3.8-flash", "temperature": 0.3},
             "Prompt: {timestamp} {alert_count} {alerts_json} {stale_summary} {history_section} {timeseries_json}"
         ))
         mocker.patch("pulse._call_gemini", return_value=(gemini_response, {}))
@@ -246,7 +262,7 @@ class TestGeneratePulse:
         mocker.patch("pulse.db.store_category_snapshots")
         mocker.patch("pulse.db.get_category_snapshots", return_value=[])
         mocker.patch("pulse.load_prompt", return_value=(
-            {"model": "gemini-2.5-flash", "temperature": 0.3},
+            {"model": "gemini-3.8-flash", "temperature": 0.3},
             "Prompt: {timestamp} {alert_count} {alerts_json} {stale_summary} {history_section} {timeseries_json}"
         ))
         mocker.patch("pulse._call_gemini", return_value=(gemini_response, {}))
@@ -322,7 +338,7 @@ class TestGenerateDailySummary:
         mocker.patch("pulse.db.get_recent_daily_summaries", return_value=[])
         mocker.patch("pulse.db.store_daily_summary")
         mocker.patch("pulse.load_prompt", return_value=(
-            {"model": "gemini-2.5-flash"},
+            {"model": "gemini-3.8-flash"},
             "Summarize: {date} {pulse_count} {pulses_json} {previous_summaries}"
         ))
         mocker.patch("pulse._call_gemini", return_value=(gemini_response, {}))

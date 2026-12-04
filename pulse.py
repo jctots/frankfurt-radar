@@ -12,6 +12,7 @@ import requests
 import yaml
 
 import db
+import llm_models
 from districts import coords_to_district
 from pulse_categories import (
     WEIGHTS_VERSION,
@@ -131,7 +132,7 @@ def _build_alert_data(alerts: list[dict], max_prompt_alerts: int = 60) -> tuple[
     entries = [entry for _, entry in fresh]
     entries.sort(key=lambda x: x.get("valid_from") or "", reverse=True)
 
-    alerts_json = json.dumps(entries, ensure_ascii=False, indent=2)
+    alerts_json = json.dumps(entries, ensure_ascii=False, separators=(",", ":"))
     if stale_counts:
         stale_summary = ", ".join(f"{count} {src}" for src, count in stale_counts.items())
     else:
@@ -177,7 +178,7 @@ def _call_gemini(prompt_config: dict, prompt_text: str, service: str = "gemini_p
         log.warning("GEMINI_API_KEY not set — pulse skipped")
         return {}, {}
 
-    model = prompt_config.get("model", "gemini-2.5-flash")
+    model = prompt_config.get("model", "gemini-3.8-flash")
     url = _GEMINI_URL_TPL.format(model=model)
 
     gen_config = {
@@ -186,8 +187,8 @@ def _call_gemini(prompt_config: dict, prompt_text: str, service: str = "gemini_p
     }
     if prompt_config.get("response_mime_type"):
         gen_config["responseMimeType"] = prompt_config["response_mime_type"]
-    if "thinking_budget" in prompt_config:
-        gen_config["thinkingConfig"] = {"thinkingBudget": prompt_config["thinking_budget"]}
+    if "thinking_level" in prompt_config:
+        gen_config["thinkingConfig"] = {"thinkingLevel": prompt_config["thinking_level"]}
 
     body = {
         "contents": [{"parts": [{"text": prompt_text}]}],
@@ -415,6 +416,7 @@ def generate_pulse(config: dict, *, force: bool = False) -> dict | None:
         return pulse
 
     prompt_config, template = load_prompt("pulse")
+    prompt_config = {**prompt_config, **llm_models.pulse_model_tier(config)}
     pulse_config_version = compute_pulse_config_version(template)
     max_prompt_alerts = config.get("pulse", {}).get("max_prompt_alerts", 60)
     alerts_json, stale_summary, capped_summary = _build_alert_data(alerts, max_prompt_alerts)
@@ -431,7 +433,7 @@ def generate_pulse(config: dict, *, force: bool = False) -> dict | None:
         "stale_summary": stale_summary,
         "capped_summary": capped_summary,
         "history_section": history,
-        "timeseries_json": json.dumps(_llm_timeseries(timeseries), indent=2),
+        "timeseries_json": json.dumps(_llm_timeseries(timeseries), separators=(",", ":")),
     })
 
     result, usage = _call_gemini(prompt_config, prompt_text)
@@ -497,7 +499,7 @@ def generate_pulse(config: dict, *, force: bool = False) -> dict | None:
             "stale_summary": stale_summary,
         },
         "layer_2_llm": {
-            "model": prompt_config.get("model", "gemini-2.5-flash"),
+            "model": prompt_config.get("model", "gemini-3.8-flash"),
             "prompt": prompt_text,
             "response": result,
         },
@@ -529,6 +531,7 @@ def generate_daily_summary(config: dict, date: str | None = None) -> dict | None
         return {"date": date, "summary": summary, "generated_at": generated_at}
 
     prompt_config, template = load_prompt("daily_summary")
+    prompt_config = {**prompt_config, **llm_models.pulse_model_tier(config)}
     previous = db.get_recent_daily_summaries(3)
     prev_text = "\n".join(f"- {ds['date']}: {ds['summary']}" for ds in previous) if previous else "None"
 
@@ -543,7 +546,7 @@ def generate_daily_summary(config: dict, date: str | None = None) -> dict | None
     prompt_text = template.format_map({
         "date": date,
         "pulse_count": len(pulses),
-        "pulses_json": json.dumps(pulses_for_prompt, ensure_ascii=False, indent=2),
+        "pulses_json": json.dumps(pulses_for_prompt, ensure_ascii=False, separators=(",", ":")),
         "previous_summaries": prev_text,
     })
 

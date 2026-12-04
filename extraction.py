@@ -48,7 +48,7 @@ def extract_alert_details(text: str, prompt: str, prompt_config: dict | None = N
     if prompt_config is None:
         prompt_config = {}
 
-    model = prompt_config.get("model", "gemini-2.5-flash")
+    model = prompt_config.get("model", "gemini-3.5-flash-lite")
     url = _GEMINI_URL_TPL.format(model=model)
 
     gen_config = {
@@ -57,8 +57,8 @@ def extract_alert_details(text: str, prompt: str, prompt_config: dict | None = N
     }
     if "max_output_tokens" in prompt_config:
         gen_config["maxOutputTokens"] = prompt_config["max_output_tokens"]
-    if "thinking_budget" in prompt_config:
-        gen_config["thinkingConfig"] = {"thinkingBudget": prompt_config["thinking_budget"]}
+    if "thinking_level" in prompt_config:
+        gen_config["thinkingConfig"] = {"thinkingLevel": prompt_config["thinking_level"]}
 
     combined = f"{prompt}\n\n---\n\n{text}" if text else prompt
     body = {
@@ -123,7 +123,7 @@ def _write_extraction_debug(usage: dict, prompt_config: dict, extraction_type: s
             "service": "gemini_extraction",
             "extraction_type": extraction_type,
             "usage": usage,
-            "model": prompt_config.get("model", "gemini-2.5-flash"),
+            "model": prompt_config.get("model", "gemini-3.5-flash-lite"),
         }
         with open(path, "a", encoding="utf-8") as f:
             f.write(json.dumps(entry, ensure_ascii=False) + "\n")

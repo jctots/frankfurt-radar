@@ -20,13 +20,14 @@ import pulse_categories
 # billing (Gemini bills on its own tokenizer). See docs/review.md cost table.
 _CHARS_PER_TOKEN = 4.0
 
-# Indicative EUR/token for the two reviewer models (docs/review.md table).
-# Verify against current Gemini pricing before wiring real cost tracking.
+# Indicative EUR per input token for the reviewer models (docs/review.md table):
+# USD list price per 1M input tokens x 0.92. The digest is the input, so input
+# price dominates the estimate.
 _REVIEWER_EUR_PER_TOKEN = {
-    "gemini-2.5-pro": 0.0000015,
-    "gemini-2.5-flash": 0.00000015,
+    "gemini-3.8-flash": 0.00000138,        # $1.50/1M (from 2027-01-01)
+    "gemini-3.5-flash-lite": 0.000000276,  # $0.30/1M
 }
-_DEFAULT_REVIEWER_MODEL = "gemini-2.5-pro"
+_DEFAULT_REVIEWER_MODEL = "gemini-3.8-flash"
 
 # event_log entries surfaced as anomalies; "recovery" is the resolution of a
 # "failure" and not itself worth flagging.
@@ -213,25 +214,11 @@ def _reduce_pulse_hours(records: list[dict], drivers_per_hour: int | None) -> tu
 
 # ── cost reduction ───────────────────────────────────────────────────────
 
-# Mirrors db.get_monthly_cost's pricing formula at per-day granularity so the
-# digest can report a daily cost breakdown without a second DB helper.
+# Same pricing table as db.get_monthly_cost (db.cost_pricing), applied at
+# per-day granularity so the digest can report a daily cost breakdown.
 def _price_usage_rows(rows: list[dict], config: dict) -> dict[str, float]:
-    cost_cfg = (config or {}).get("cost", {})
-    gemini_cfg = cost_cfg.get("gemini", {})
-    translate_cfg = cost_cfg.get("google_translate", {})
-    usd_to_eur = cost_cfg.get("usd_to_eur", 0.92)
-    gemini_pricing = {
-        "input_per_m": gemini_cfg.get("input_per_million", 0.15),
-        "output_per_m": gemini_cfg.get("output_per_million", 0.60),
-        "thinking_per_m": gemini_cfg.get("thinking_per_million", 3.50),
-    }
-    pricing = {
-        "gemini_pulse": gemini_pricing,
-        "gemini_extraction": gemini_pricing,
-        "gemini_daily": gemini_pricing,
-        "gemini_review": gemini_pricing,
-        "google_translate": {"chars_per_m": translate_cfg.get("chars_per_million", 20.0)},
-    }
+    usd_to_eur = (config or {}).get("cost", {}).get("usd_to_eur", 0.92)
+    pricing = db.cost_pricing(config or {})
     out: dict[str, float] = {}
     for row in rows:
         svc = row["service"]

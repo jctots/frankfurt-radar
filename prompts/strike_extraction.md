@@ -1,7 +1,7 @@
 ---
-model: gemini-2.5-flash
+model: gemini-3.5-flash-lite
 temperature: 0.1
-thinking_budget: 0
+thinking_level: minimal
 response_mime_type: application/json
 ---
 Today's date is {today}.

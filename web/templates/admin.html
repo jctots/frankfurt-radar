@@ -623,8 +623,15 @@ function instantiateMiniChart(spec) {
   });
 }
 
-let P = { usd_to_eur: 0.92, gemini_input_per_m: 0.15, gemini_output_per_m: 0.60, gemini_thinking_per_m: 3.50, translate_chars_per_m: 20.0 };
-const geminiCostEur = (tIn, tOut, tThink) => (tIn / 1e6 * P.gemini_input_per_m + tOut / 1e6 * P.gemini_output_per_m + tThink / 1e6 * P.gemini_thinking_per_m) * P.usd_to_eur;
+// Replaced by the server's per-service table (db.cost_pricing) once /api/admin data loads.
+let P = { usd_to_eur: 0.92, translate_chars_per_m: 20.0, services: {
+  gemini_pulse: { input_per_m: 1.50, output_per_m: 7.50, thinking_per_m: 7.50 },
+  gemini_extraction: { input_per_m: 0.30, output_per_m: 2.50, thinking_per_m: 2.50 },
+} };
+const geminiCostEur = (tIn, tOut, tThink, service) => {
+  const p = P.services[service] || P.services.gemini_pulse;
+  return (tIn / 1e6 * p.input_per_m + tOut / 1e6 * p.output_per_m + tThink / 1e6 * p.thinking_per_m) * P.usd_to_eur;
+};
 const translateCostEur = chars => chars / 1e6 * P.translate_chars_per_m * P.usd_to_eur;
 
 const berlinDate = () => new Date().toLocaleDateString('sv-SE', {timeZone: 'Europe/Berlin'});
@@ -830,7 +837,7 @@ function renderGeminiLog(entries) {
       const tokensIn = u.tokens_in || 0;
       const tokensOut = u.tokens_out || 0;
       const tokensThinking = u.tokens_thinking || 0;
-      const cost = geminiCostEur(tokensIn, tokensOut, tokensThinking);
+      const cost = geminiCostEur(tokensIn, tokensOut, tokensThinking, e.service || 'gemini_pulse');
 
       let notes = '';
       if (svc === 'pulse') {

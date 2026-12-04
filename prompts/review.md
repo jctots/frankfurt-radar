@@ -1,8 +1,8 @@
 ---
-model: gemini-2.5-pro
+model: gemini-3.8-flash
 temperature: 0.3
 max_output_tokens: 32768
-thinking_budget: 4096
+thinking_level: high
 response_mime_type: application/json
 ---
 You are reviewing the operation of City Pulse, an hourly AI-generated situational summary for Frankfurt (see docs/analysis.md for how it works). You are not looking at raw logs — a deterministic reducer has already turned {days} days of debug logs and database state into the digest below. Your job is judgment, not parsing.

@@ -152,7 +152,7 @@ All LLM calls use Google Gemini Flash with a shared `GEMINI_API_KEY` and the sam
 | Strike extraction | `extraction.py` | `strike_extraction.md` | Structured dates/location/summary from German press releases |
 | Strike cross-feed dedup | `extraction.py` | `strike_dedup.md` | Confirms duplicates after a date-overlap heuristic |
 | Police location extraction | `extraction.py` | `police_location.md` | Geocodes police reports for map pins |
-| City Pulse synthesis | `pulse.py` | `pulse.md` | Hourly situational summary; `thinking_budget: 1024` |
+| City Pulse synthesis | `pulse.py` | `pulse.md` | Hourly situational summary; Gemini 3.8 Flash, `thinking_level: low` |
 | Daily summary | `pulse.py` | `daily_summary.md` | Compresses 24 hourly pulses at 23:00 |
 | City Pulse review | `review/reviewer.py` | `review.md` | Admin-triggered audit of cost, translation churn, and scoring; proposes `changes.json` (see [review.md](review.md)) |
 

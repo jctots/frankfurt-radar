@@ -1532,25 +1532,28 @@ def get_events_since(since: str) -> list[dict]:
     return [dict(r) for r in rows]
 
 
+def cost_pricing(config: dict) -> dict[str, dict]:
+    """Per-service pricing table, shared by get_monthly_cost, the bot's /cost
+    report, the review reducer and the admin page. Each Gemini service is
+    priced at the model it runs on (llm_models.service_models), so switching
+    pulse.model_tier also switches how pulse/daily-summary usage is costed."""
+    import llm_models
+
+    cost_cfg = config.get("cost", {})
+    table = {
+        svc: llm_models.model_price(config, model)
+        for svc, model in llm_models.service_models(config).items()
+    }
+    table["google_translate"] = {
+        "chars_per_m": cost_cfg.get("google_translate", {}).get("chars_per_million", 20.0)
+    }
+    return table
+
+
 def get_monthly_cost(month: str, config: dict) -> tuple[float, dict[str, dict]]:
     """Return (total_eur, {service: {calls, tokens_in, tokens_out, tokens_thinking, characters, cost}})."""
-    cost_cfg = config.get("cost", {})
-    gemini_cfg = cost_cfg.get("gemini", {})
-    translate_cfg = cost_cfg.get("google_translate", {})
-    usd_to_eur = cost_cfg.get("usd_to_eur", 0.92)
-
-    gemini_pricing = {
-        "input_per_m": gemini_cfg.get("input_per_million", 0.15),
-        "output_per_m": gemini_cfg.get("output_per_million", 0.60),
-        "thinking_per_m": gemini_cfg.get("thinking_per_million", 3.50),
-    }
-    PRICING = {
-        "gemini_pulse": gemini_pricing,
-        "gemini_extraction": gemini_pricing,
-        "gemini_daily": gemini_pricing,
-        "gemini_review": gemini_pricing,
-        "google_translate": {"chars_per_m": translate_cfg.get("chars_per_million", 20.0)},
-    }
+    usd_to_eur = config.get("cost", {}).get("usd_to_eur", 0.92)
+    PRICING = cost_pricing(config)
 
     rows = get_api_usage(month)
     breakdown: dict[str, dict] = {}

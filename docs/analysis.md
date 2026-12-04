@@ -132,7 +132,7 @@ Gemini Flash receives: the active alerts (with bodies), the timeseries data (inc
 
 The LLM's value is interpretation: connecting a police incident to a transit disruption at the same location, recognizing that 6 S-Bahn delays converge on the same corridor, or noting that roadworks have been running for three weeks and are not newsworthy.
 
-Thinking is enabled (`thinkingBudget: 1024`) for spatial reasoning.
+The model is chosen by `pulse.model_tier` in `config.yaml`, which applies to the pulse and the daily summary: `quality` is Gemini 3.8 Flash and `economy` is Gemini 3.5 Flash-Lite, both with thinking at `low` (sent as `thinkingConfig.thinkingLevel`). The tiers are defined in `llm_models.py`, and cost tracking prices pulse usage at the tier's model. Without a tier, the `prompts/pulse.md` frontmatter decides. Alerts and the time series go into the prompt as compact JSON, which keeps input tokens, the bulk of the cost, down.
 
 ### Layer 3 — Output assembly
 
@@ -201,7 +201,7 @@ Each pulse appends one JSON line to a daily JSONL file in `data/pulse_debug/` (r
     "stale_summary": "12 autobahn, 8 baustellen"
   },
   "layer_2_llm": {
-    "model": "gemini-2.5-flash",
+    "model": "gemini-3.8-flash",
     "prompt": "full prompt text sent to Gemini",
     "response": {
       "title": "S1 delays + A661 works",

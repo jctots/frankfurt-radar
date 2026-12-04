@@ -42,7 +42,7 @@ def clean_review_debug():
 class TestReviewerRun:
     def test_writes_three_files(self, mocker):
         mocker.patch("review.reviewer.load_prompt", return_value=(
-            {"model": "gemini-2.5-pro"}, "Review {days} days: {digest_json}"
+            {"model": "gemini-3.8-flash"}, "Review {days} days: {digest_json}"
         ))
         mocker.patch("review.reviewer._call_gemini", return_value=(
             {"report_md": "# Report", "changes": [], "copy_paste_prompts": []}, {"tokens_in": 10}
@@ -56,7 +56,7 @@ class TestReviewerRun:
 
     def test_report_contains_body(self, mocker):
         mocker.patch("review.reviewer.load_prompt", return_value=(
-            {"model": "gemini-2.5-pro"}, "Review {days} days: {digest_json}"
+            {"model": "gemini-3.8-flash"}, "Review {days} days: {digest_json}"
         ))
         mocker.patch("review.reviewer._call_gemini", return_value=(
             {"report_md": "# Findings\n\nAll good.", "changes": [], "copy_paste_prompts": []}, {}
@@ -67,7 +67,7 @@ class TestReviewerRun:
 
     def test_copy_paste_prompts_appended_to_report(self, mocker):
         mocker.patch("review.reviewer.load_prompt", return_value=(
-            {"model": "gemini-2.5-pro"}, "Review {days} days: {digest_json}"
+            {"model": "gemini-3.8-flash"}, "Review {days} days: {digest_json}"
         ))
         mocker.patch("review.reviewer._call_gemini", return_value=(
             {"report_md": "# Report", "changes": [], "copy_paste_prompts": ["Do the thing."]}, {}
@@ -80,7 +80,7 @@ class TestReviewerRun:
 
     def test_changes_json_schema(self, mocker):
         mocker.patch("review.reviewer.load_prompt", return_value=(
-            {"model": "gemini-2.5-pro"}, "Review {days} days: {digest_json}"
+            {"model": "gemini-3.8-flash"}, "Review {days} days: {digest_json}"
         ))
         proposed_change = {
             "target_file": "pulse_categories.py",
@@ -99,7 +99,7 @@ class TestReviewerRun:
 
     def test_digest_json_round_trips(self, mocker):
         mocker.patch("review.reviewer.load_prompt", return_value=(
-            {"model": "gemini-2.5-pro"}, "Review {days} days: {digest_json}"
+            {"model": "gemini-3.8-flash"}, "Review {days} days: {digest_json}"
         ))
         mocker.patch("review.reviewer._call_gemini", return_value=(
             {"report_md": "# Report", "changes": [], "copy_paste_prompts": []}, {}
@@ -111,7 +111,7 @@ class TestReviewerRun:
 
     def test_malformed_gemini_response_yields_empty_outputs(self, mocker):
         mocker.patch("review.reviewer.load_prompt", return_value=(
-            {"model": "gemini-2.5-pro"}, "Review {days} days: {digest_json}"
+            {"model": "gemini-3.8-flash"}, "Review {days} days: {digest_json}"
         ))
         mocker.patch("review.reviewer._call_gemini", return_value=({}, {}))
 
@@ -125,7 +125,7 @@ class TestReviewerRun:
 
     def test_non_list_changes_from_llm_are_ignored_not_crashed(self, mocker):
         mocker.patch("review.reviewer.load_prompt", return_value=(
-            {"model": "gemini-2.5-pro"}, "Review {days} days: {digest_json}"
+            {"model": "gemini-3.8-flash"}, "Review {days} days: {digest_json}"
         ))
         mocker.patch("review.reviewer._call_gemini", return_value=(
             {"report_md": "# Report", "changes": "not a list", "copy_paste_prompts": None}, {}
@@ -137,7 +137,7 @@ class TestReviewerRun:
 
     def test_records_usage_via_call_gemini(self, mocker):
         mocker.patch("review.reviewer.load_prompt", return_value=(
-            {"model": "gemini-2.5-pro"}, "Review {days} days: {digest_json}"
+            {"model": "gemini-3.8-flash"}, "Review {days} days: {digest_json}"
         ))
         call_gemini = mocker.patch("review.reviewer._call_gemini", return_value=(
             {"report_md": "# Report", "changes": [], "copy_paste_prompts": []}, {}
@@ -167,7 +167,7 @@ class TestPruneOldReports:
         self._write_run(out_dir, recent_ts)
 
         mocker.patch("review.reviewer.load_prompt", return_value=(
-            {"model": "gemini-2.5-pro"}, "Review {days} days: {digest_json}"
+            {"model": "gemini-3.8-flash"}, "Review {days} days: {digest_json}"
         ))
         mocker.patch("review.reviewer._call_gemini", return_value=(
             {"report_md": "# Report", "changes": [], "copy_paste_prompts": []}, {}
@@ -195,7 +195,7 @@ class TestListReports:
 
     def test_lists_written_reports_newest_first(self, mocker):
         mocker.patch("review.reviewer.load_prompt", return_value=(
-            {"model": "gemini-2.5-pro"}, "Review {days} days: {digest_json}"
+            {"model": "gemini-3.8-flash"}, "Review {days} days: {digest_json}"
         ))
         mocker.patch("review.reviewer._call_gemini", return_value=(
             {"report_md": "# Report", "changes": [], "copy_paste_prompts": []}, {}
@@ -216,7 +216,7 @@ class TestListReportsForDate:
 
     def test_persists_usage_and_finds_by_date(self, mocker):
         mocker.patch("review.reviewer.load_prompt", return_value=(
-            {"model": "gemini-2.5-pro"}, "Review {days} days: {digest_json}"
+            {"model": "gemini-3.8-flash"}, "Review {days} days: {digest_json}"
         ))
         mocker.patch("review.reviewer._call_gemini", return_value=(
             {"report_md": "# Report", "changes": [{"target_file": "x.py"}], "copy_paste_prompts": []},
@@ -236,7 +236,7 @@ class TestListReportsForDate:
 
     def test_no_match_for_other_dates(self, mocker):
         mocker.patch("review.reviewer.load_prompt", return_value=(
-            {"model": "gemini-2.5-pro"}, "Review {days} days: {digest_json}"
+            {"model": "gemini-3.8-flash"}, "Review {days} days: {digest_json}"
         ))
         mocker.patch("review.reviewer._call_gemini", return_value=(
             {"report_md": "# Report", "changes": [], "copy_paste_prompts": []}, {}

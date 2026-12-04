@@ -315,3 +315,14 @@ class TestAlertGeometry:
         rmv_alert.geometry = self._SHAPE
         db.sync_alert_cache([rmv_alert], config)
         assert db.get_alert_geometry(rmv_alert.id) == self._SHAPE
+
+
+def test_monthly_cost_prices_extraction_separately(config):
+    """Extraction runs on Flash-Lite, pulse on 3.8 Flash: each service is
+    costed at its own model's rate from config.yaml's cost section."""
+    db.record_api_usage("gemini_pulse", tokens_in=1_000_000, tokens_out=0, tokens_thinking=0)
+    db.record_api_usage("gemini_extraction", tokens_in=1_000_000, tokens_out=0, tokens_thinking=0)
+    month = datetime.now(timezone.utc).strftime("%Y-%m")
+    _, breakdown = db.get_monthly_cost(month, config)
+    assert breakdown["gemini_pulse"]["cost"] == pytest.approx(1.50 * 0.92)
+    assert breakdown["gemini_extraction"]["cost"] == pytest.approx(0.30 * 0.92)

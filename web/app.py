@@ -440,22 +440,22 @@ def api_admin_review_changes(timestamp):
 
 
 def _get_pricing(config: dict) -> dict:
-    cost_cfg = config.get("cost", {})
-    gemini = cost_cfg.get("gemini", {})
-    translate = cost_cfg.get("google_translate", {})
+    """Pricing for the admin page's client-side cost columns: db.cost_pricing's
+    per-service table, so the page and the /cost report agree."""
+    from db import cost_pricing
+
+    services = cost_pricing(config)
     return {
-        "usd_to_eur": cost_cfg.get("usd_to_eur", 0.92),
-        "gemini_input_per_m": gemini.get("input_per_million", 0.15),
-        "gemini_output_per_m": gemini.get("output_per_million", 0.60),
-        "gemini_thinking_per_m": gemini.get("thinking_per_million", 3.50),
-        "translate_chars_per_m": translate.get("chars_per_million", 20.0),
+        "usd_to_eur": config.get("cost", {}).get("usd_to_eur", 0.92),
+        "services": services,
+        "translate_chars_per_m": services["google_translate"]["chars_per_m"],
     }
 
 
 @app.route("/api/admin/cost-history")
 @_admin_required
 def api_admin_cost_history():
-    from db import get_daily_usage, get_monthly_cost
+    from db import cost_pricing, get_daily_usage, get_monthly_cost
 
     days = int(request.args.get("days", 7))
     config = {}
@@ -464,6 +464,8 @@ def api_admin_cost_history():
     except Exception:
         pass
 
+    pricing = cost_pricing(config)
+    usd_to_eur = config.get("cost", {}).get("usd_to_eur", 0.92)
     today = datetime.now(timezone.utc)
     history = []
     for i in range(days - 1, -1, -1):
@@ -475,16 +477,13 @@ def api_admin_cost_history():
         for row in usage:
             svc = row["service"]
             if svc.startswith("gemini_"):
-                cost_cfg = config.get("cost", {}).get("gemini", {})
-                usd_to_eur = config.get("cost", {}).get("usd_to_eur", 0.92)
-                cost_usd = (row["tokens_in"] / 1e6 * cost_cfg.get("input_per_million", 0.15)
-                            + row["tokens_out"] / 1e6 * cost_cfg.get("output_per_million", 0.60)
-                            + row["tokens_thinking"] / 1e6 * cost_cfg.get("thinking_per_million", 3.50))
+                p = pricing.get(svc, pricing["gemini_pulse"])
+                cost_usd = (row["tokens_in"] / 1e6 * p["input_per_m"]
+                            + row["tokens_out"] / 1e6 * p["output_per_m"]
+                            + row["tokens_thinking"] / 1e6 * p["thinking_per_m"])
                 gemini_cost += cost_usd * usd_to_eur
             elif svc == "google_translate":
-                cost_cfg = config.get("cost", {}).get("google_translate", {})
-                usd_to_eur = config.get("cost", {}).get("usd_to_eur", 0.92)
-                cost_usd = row["characters"] / 1e6 * cost_cfg.get("chars_per_million", 20.0)
+                cost_usd = row["characters"] / 1e6 * pricing["google_translate"]["chars_per_m"]
                 translate_cost += cost_usd * usd_to_eur
         history.append({
             "date": d,

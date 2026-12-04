@@ -20,6 +20,7 @@ from db import (
     get_hours_with_usage,
     get_latest_pulse,
     get_meta,
+    cost_pricing,
     get_monthly_cost,
     get_status_json,
     get_subscriber_by_chat_id,
@@ -584,21 +585,8 @@ _COST_THRESHOLDS = (50, 80, 100)
 
 
 def _cost_breakdown_lines(rows: list[dict], config: dict) -> tuple[float, list[str]]:
-    cost_cfg = config.get("cost", {})
-    gemini_cfg = cost_cfg.get("gemini", {})
-    translate_cfg = cost_cfg.get("google_translate", {})
-    usd_to_eur = cost_cfg.get("usd_to_eur", 0.92)
-    gemini_pricing = {
-        "input_per_m": gemini_cfg.get("input_per_million", 0.15),
-        "output_per_m": gemini_cfg.get("output_per_million", 0.60),
-        "thinking_per_m": gemini_cfg.get("thinking_per_million", 3.50),
-    }
-    PRICING = {
-        "gemini_pulse": gemini_pricing,
-        "gemini_extraction": gemini_pricing,
-        "gemini_daily": gemini_pricing,
-        "google_translate": {"chars_per_m": translate_cfg.get("chars_per_million", 20.0)},
-    }
+    usd_to_eur = config.get("cost", {}).get("usd_to_eur", 0.92)
+    PRICING = cost_pricing(config)
     lines = []
     total = 0.0
     for row in sorted(rows, key=lambda r: r["service"]):

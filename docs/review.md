@@ -115,14 +115,14 @@ Two one-click presets sit on top of these for convenience: **high detail** = `(d
 
 `prompt_samples` defaults to 0, not 1 — across the first two real reviews it never contributed to a finding beyond what the always-included `prompt_template` already showed, while costing ~25% of total digest size (each sample is ~97KB, mostly repeated prompt boilerplate) and once caused the reviewer to conflate the knob with a nonexistent pulse-system setting. Opt in via the High detail preset when chasing a specific prompt-rendering suspicion, not as routine practice.
 
-**Cost preview.** Because the reducer runs *before* any tokens are spent, the admin page shows the built digest's **estimated tokens and EUR**, and you confirm before the Gemini call fires. You see the price, then decide to spend. Indicative figures (Gemini; verify against current pricing before wiring cost tracking):
+**Cost preview.** Because the reducer runs *before* any tokens are spent, the admin page shows the built digest's **estimated tokens and EUR**, and you confirm before the Gemini call fires. You see the price, then decide to spend. Indicative figures (input tokens at list price, the bulk of a run's cost):
 
-| Digest | ~Tokens | Gemini 2.5 Pro / run | Gemini Flash / run |
+| Digest | ~Tokens | Gemini 3.8 Flash / run | Gemini 3.5 Flash-Lite / run |
 |---|---|---|---|
-| high detail, 7 days | ~240K | ~€0.36 | ~€0.04 |
+| high detail, 7 days | ~240K | ~€0.33 | ~€0.07 |
 | low detail, 7 days | ~40K | ~€0.06 | ~€0.01 |
 
-A €1 monthly budget comfortably covers on-demand review — even a high-detail Pro run is ~€0.35.
+The reviewer uses Gemini 3.8 Flash with thinking at `high` (`prompts/review.md`); a high-detail run costs about €0.35 including output.
 
 ### Severity weight visibility
 
@@ -183,7 +183,7 @@ The reviewer reports these numbers and the qualitative read behind them; it neve
 
 ## Stage 2 — LLM reviewer
 
-**Module:** `review/reviewer.py` | **Prompt:** `prompts/review.md` | **Model:** Gemini, declared in the `prompts/review.md` frontmatter (same `load_prompt` mechanism as the pulse prompt; defaults to `gemini-2.5-pro` for the heavier reasoning). One provider, one key, unified cost accounting — changing the model is a prompt-file edit, not a config change.
+**Module:** `review/reviewer.py` | **Prompt:** `prompts/review.md` | **Model:** Gemini, declared in the `prompts/review.md` frontmatter (same `load_prompt` mechanism as the pulse prompt; currently `gemini-3.8-flash` with `thinking_level: high` for the heavier reasoning). One provider, one key, unified cost accounting — changing the model is a prompt-file edit, not a config change.
 
 Reads the digest only. Produces a structured report:
 

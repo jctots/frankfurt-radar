@@ -7,7 +7,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends cron && rm -rf 
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY db.py models.py notifications.py translation.py ./
+COPY db.py llm_models.py models.py notifications.py translation.py ./
 COPY notifier/ notifier/
 
 ENV DATA_DIR=/app/data
