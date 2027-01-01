@@ -1,5 +1,5 @@
 {
- "feed_version": "latest-free",
+ "feed_version": "latest-free-20261226",
  "attribution": "Timetable data: DELFI e.V. via gtfs.de, CC BY 4.0",
  "lines": {
   "bus": [
@@ -65,7 +65,6 @@
    "N12",
    "N16",
    "N18",
-   "X53",
    "X58",
    "X61",
    "X77"
@@ -83,8 +82,8 @@
    "RB33",
    "RB34",
    "RB37",
-   "RB40",
    "RB41",
+   "RB42",
    "RB47",
    "RB48",
    "RB51",
@@ -95,8 +94,10 @@
    "RB82",
    "RE13",
    "RE14",
+   "RE19",
    "RE20",
    "RE30",
+   "RE40",
    "RE50",
    "RE54",
    "RE55",
@@ -119,7 +120,6 @@
    "S9"
   ],
   "tram": [
-   "10",
    "11",
    "12",
    "14",
